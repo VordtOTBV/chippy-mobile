@@ -1,0 +1,2 @@
+- fixed and issue causing new game to softlock
+- limbo minimum modifier reduced

@@ -1,0 +1,27 @@
+# Local toolchain: JDK 17, Android SDK, emulator AVD, puppeteer (rebuildable, multi-GB)
+/tools/
+
+# Signing keys and passwords - NEVER commit
+/keystore/
+*.jks
+*.keystore
+*.p12
+pass.txt
+.env
+.env.*
+
+# Build intermediates and outputs (the APK is published as a GitHub Release asset)
+/apkbuild/
+/apk/
+*.apk
+*.idsig
+
+# Logs
+*.log
+
+# Node
+node_modules/
+
+# Editor / OS junk
+.DS_Store
+Thumbs.db

@@ -1,0 +1,33 @@
+// Return-to-player with sensible strategies (informational). node tests/rtp_sim.js
+const C = require('../www/js/engine.js');
+const N = 200000;
+function run(key, bet, strat, opt) { const rng = C.makeRng(42); let staked = 0, paid = 0; for (let i = 0; i < N; i++) { const p = C.newProfile(0); p.chips = 1e9; const g = C.startGame(p, key, bet, typeof opt === 'function' ? opt(rng) : opt, C.makeRng(i + 1)).game; let s = 0; while (g.phase !== 'done' && s++ < 500) C.act(g, strat(g, rng)); staked += g.result.stake; paid += g.result.payout; } return (paid / staked * 100).toFixed(1) + '%'; }
+const HL = C.HL; const v = c => C.valueOf(c, HL);
+const horlBest = g => { const a = v(g.c1); const lower = [2,3,4,5,6,7,8,9].filter(x => x < a).length; return a >= 6 ? 'low' : 'high'; };
+const out = {};
+out['High or Low (best guess)'] = run('highorlow', 100, g => v(g.c1) >= 7 ? 'low' : 'high');
+out['Blackjack (hit <17)'] = run('blackjack', 100, g => C.bjPoints(g.player) < 17 ? 'hit' : 'stand');
+out['Baccarat (bank)'] = run('baccarat', 100, () => 'bank');
+out['Roulette (red)'] = run('roulette', 100, () => 0, { field: 'red' });
+out['Roulette (zero)'] = run('roulette', 100, () => 0, { field: 'green' });
+out['Horse'] = run('horse', 100, () => 0, { horse: 'red' });
+out['Lucky Number (50, higher)'] = run('number', 100, () => 'high', { number: 50 });
+out["Hold'em (always call)"] = run('regular', 100, () => 'call');
+out['Royal (always call)'] = run('royal', 100, () => 'call');
+out['Three Card (always call)'] = run('threecard', 100, () => 'call');
+out['Pineapple (discard lowest)'] = run('pinapple', 100, g => { let lo = 0; g.hand.forEach((c, i) => { if (C.evalPoker([c]).kickers[0] < C.evalPoker([g.hand[lo]]).kickers[0]) lo = i; }); return 'd' + lo; });
+out['Card Rush (cash at 3)'] = run('cardrush', 100, g => g.phase === 'cash' ? 'cash' : (v(g.c1) >= 7 ? 'low' : 'high'));
+out['Dice (even)'] = run('diceroll', 100, () => 'even');
+out['Dice (number)'] = run('diceroll', 100, () => 'n3');
+out['Coinflip'] = run('coinflip', 50, () => 'heads');
+out['Slots'] = run('slots', 50, () => 0);
+out['War (always war)'] = run('war', 50, () => 'war');
+out['Crash (cash at once)'] = run('crash', 50, () => 'out');
+out['Crash (try once)'] = run('crash', 50, g => g.tried ? 'out' : (g.tried = 1, 'try'));
+out['Limbo (cash at x1.1)'] = run('limbo', 50, g => g.guess >= 11 ? 'out' : 'p1');
+out['Limbo (cash at x5)'] = run('limbo', 50, g => g.guess >= 50 ? 'out' : 'p5');
+out['Rage (best guess)'] = run('rage', 50, g => { const R = c => C.valueOf(c, C.RAGE); const a = R(g.c[0]), b = R(g.c[1]); const inside = Math.max(0, Math.abs(a - b) - 1); return inside * 4 > 50 - inside * 4 ? 'yes' : 'no'; });
+out['Lucky Seven'] = run('luckyseven', 50, () => 0);
+out['Challenge Coinflip'] = run('vs_coinflip', 100, () => 0);
+out['Challenge War'] = run('vs_war', 100, () => 0);
+for (const k in out) console.log(k.padEnd(28) + out[k]);
